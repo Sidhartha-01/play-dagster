@@ -1,0 +1,16 @@
+# Dagster instance config. Copy (or symlink) into $DAGSTER_HOME (see README).
+concurrency:
+  runs:
+    max_concurrent_runs: 10
+    tag_concurrency_limits:
+      # conex fetch_configs.concurrency.max_parallel_runs = 1: one run per feed at a time (later fires wait in the queue)
+      - key: feed_number
+        value:
+          applyLimitPerUniqueValue: true
+        limit: 1
+  pools:
+    # provider_<slug> pools (one per provider): one fetch run per provider at a time
+    default_limit: 1
+
+telemetry:
+  enabled: false

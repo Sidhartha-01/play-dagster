@@ -1,0 +1,99 @@
+{
+  "projectionName": "fetch_run_projection",
+  "projectionVersion": 1,
+  "generatedAt": "2026-11-30T00:00:00Z",
+  "source": "stub (hand-written from the conex feeder seed; conex will publish this projection later)",
+  "feeds": [
+    {
+      "feedNumber": 4113769851,
+      "feedSlug": "usno/rstt-oneday",
+      "feedName": "US Naval Observatory: Sun and Moon one-day data",
+      "fetchMethod": "api_pull",
+      "status": "active",
+      "provider": { "slug": "usno", "name": "US Naval Observatory" },
+      "dataset": { "datasetNumber": 9510297612, "deliveryMethods": ["api_pull"], "supportedAuth": ["none"] },
+      "requestParams": {
+        "base_url_template": "https://aa.usno.navy.mil/api/rstt/oneday?date={date}&coords={latitude},{longitude}&tz={standardTimezoneOffset}&dst={observesDaylightSaving}",
+        "identity": ["fieldId", "latitude", "longitude", "standardTimezoneOffset", "observesDaylightSaving"],
+        "iterate": "field"
+      },
+      "authProfile": { "authProfileNumber": 7192608723, "authType": "none", "authParams": {}, "secretRef": "none://usno", "status": "active" },
+      "fetchConfig": {
+        "fetchConfigNumber": 2058197931,
+        "scheduleKind": "cron",
+        "scheduleExpr": "0 0 * * *",
+        "timezone": "UTC",
+        "watermark": { "strategy": "date_window", "date_window_days": 1 },
+        "retryPolicy": { "max_attempts": 3, "delay": "PT1S", "provider_call": "not retried" },
+        "timeoutSeconds": 600
+      },
+      "landingTarget": { "table": "landing_zone.feed_payloads" },
+      "fields": [
+        { "fieldId": "eeeeeeee-0000-4000-8000-000000000001", "latitude": 46.86, "longitude": -97.21, "standardTimezoneOffset": -6, "observesDaylightSaving": true },
+        { "fieldId": "eeeeeeee-0000-4000-8000-000000000002", "latitude": 46.88, "longitude": -97.25, "standardTimezoneOffset": -6, "observesDaylightSaving": true },
+        { "fieldId": "eeeeeeee-0000-4000-8000-000000000003", "latitude": 46.84, "longitude": -97.18, "standardTimezoneOffset": -6, "observesDaylightSaving": true }
+      ]
+    },
+    {
+      "feedNumber": 6024366629,
+      "feedSlug": "open-meteo/current",
+      "feedName": "Open-Meteo: Forecast API current conditions",
+      "fetchMethod": "api_pull",
+      "status": "active",
+      "provider": { "slug": "open-meteo", "name": "Open-Meteo" },
+      "dataset": { "datasetNumber": 9590563347, "deliveryMethods": ["api_pull"], "supportedAuth": ["none"] },
+      "requestParams": {
+        "base_url_template": "https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&current=apparent_temperature,pressure_msl,weather_code,visibility,cloud_cover&timezone=GMT",
+        "identity": ["fieldId", "latitude", "longitude"],
+        "iterate": "field"
+      },
+      "authProfile": { "authProfileNumber": 8876783945, "authType": "none", "authParams": {}, "secretRef": "none://open-meteo", "status": "active" },
+      "fetchConfig": {
+        "fetchConfigNumber": 2098968633,
+        "scheduleKind": "cron",
+        "scheduleExpr": "0 * * * *",
+        "timezone": "UTC",
+        "watermark": { "strategy": "snapshot" },
+        "retryPolicy": { "max_attempts": 3, "delay": "PT1S", "provider_call": "not retried" },
+        "timeoutSeconds": 600
+      },
+      "landingTarget": { "table": "landing_zone.feed_payloads" },
+      "fields": [
+        { "fieldId": "eeeeeeee-0000-4000-8000-000000000001", "latitude": 46.86, "longitude": -97.21 },
+        { "fieldId": "eeeeeeee-0000-4000-8000-000000000002", "latitude": 46.88, "longitude": -97.25 },
+        { "fieldId": "eeeeeeee-0000-4000-8000-000000000003", "latitude": 46.84, "longitude": -97.18 }
+      ]
+    },
+    {
+      "feedNumber": 1187210808,
+      "feedSlug": "meteoblue/basic-1h",
+      "feedName": "meteoblue: Packages API basic-1h hourly forecast",
+      "fetchMethod": "api_pull",
+      "status": "active",
+      "provider": { "slug": "meteoblue", "name": "meteoblue" },
+      "dataset": { "datasetNumber": 1479844175, "deliveryMethods": ["api_pull"], "supportedAuth": ["api_key"] },
+      "requestParams": {
+        "base_url_template": "https://my.meteoblue.com/packages/basic-1h?lat={centerLatitude}&lon={centerLongitude}&asl={elevationMeters}",
+        "query_params": { "format": "json", "tz": "GMT", "temperature": "F", "windspeed": "mph", "precipitationamount": "inch", "forecast_days": "7", "history_days": "0" },
+        "identity": ["fieldId", "centerLatitude", "centerLongitude", "elevationMeters"],
+        "iterate": "field"
+      },
+      "authProfile": { "authProfileNumber": 7904997242, "authType": "api_key", "authParams": { "in": "query", "name": "apikey" }, "secretRef": "env:METEOBLUE_API_KEY", "status": "active" },
+      "fetchConfig": {
+        "fetchConfigNumber": 5803519846,
+        "scheduleKind": "cron",
+        "scheduleExpr": "0 0 * * *",
+        "timezone": "UTC",
+        "watermark": { "strategy": "query_window", "forecast_days": 7, "history_days": 0 },
+        "retryPolicy": { "max_attempts": 3, "delay": "PT1S", "provider_call": "not retried" },
+        "timeoutSeconds": 600
+      },
+      "landingTarget": { "table": "landing_zone.feed_payloads" },
+      "fields": [
+        { "fieldId": "eeeeeeee-0000-4000-8000-000000000001", "centerLatitude": 46.86, "centerLongitude": -97.21, "elevationMeters": 285 },
+        { "fieldId": "eeeeeeee-0000-4000-8000-000000000002", "centerLatitude": 46.88, "centerLongitude": -97.25, "elevationMeters": 287 },
+        { "fieldId": "eeeeeeee-0000-4000-8000-000000000003", "centerLatitude": 46.84, "centerLongitude": -97.18, "elevationMeters": 284 }
+      ]
+    }
+  ]
+}

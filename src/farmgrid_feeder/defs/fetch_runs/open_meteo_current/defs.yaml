@@ -1,0 +1,7 @@
+# Open-Meteo current conditions (snapshot: hourly partitions, current hour only)
+type: farmgrid_feeder.components.fetch_run_component.FetchRunComponent
+
+attributes:
+  feed_number: 6024366629
+  partition_start: "2026-11-30"
+  schedule_status: RUNNING
