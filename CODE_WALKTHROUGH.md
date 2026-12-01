@@ -2,7 +2,7 @@
 
 There are 5 Python files, 1 JSON file and 1 config yaml. This walkthrough follows one example:
 
-> **Example:** you click **Materialize** on `landing/usno/rstt_oneday` on 2026-12-01 (`SERVERS_MODE=stub`).
+> **Example:** you click **Materialize** on `usno.sun-moon-one-day` on 2026-12-01 (`SERVERS_MODE=stub`).
 
 ```
 definitions.py  ──creates──►  FetchRunComponent (component.py)
@@ -55,8 +55,9 @@ All feeds, for all providers. The USNO entry, shortened:
 ```json
 {
   "feedNumber": 4113769851,
-  "feedSlug": "usno/rstt-oneday",
+  "feedSlug": "usno.sun-moon-one-day",
   "provider": { "slug": "usno" },
+  "dataset": { "slug": "sun-moon-one-day" },
   "requestParams": { "base_url_template": "https://aa.usno.navy.mil/api/rstt/oneday?date={date}&coords={latitude},{longitude}&tz={standardTimezoneOffset}&dst={observesDaylightSaving}" },
   "authProfile": { "authType": "none" },
   "fetchConfig": { "scheduleExpr": "0 0 * * *", "timezone": "UTC", "watermark": { "strategy": "date_window", "date_window_days": 1 }, "timeoutSeconds": 600 },
@@ -68,6 +69,10 @@ All feeds, for all providers. The USNO entry, shortened:
 }
 ```
 
+- **Dataset name** = `<provider slug>.<dataset slug>`, e.g. `usno.sun-moon-one-day`, `open-meteo.current-weather-conditions`, `meteoblue.hourly-weather-forecast` (`feed.dataset_name`). It is the only name used:
+  - **asset key:** exactly the dataset name;
+  - **job / schedule names:** the same name with `.` and `-` turned into `_` (Dagster only allows letters, digits and `_` there), e.g. `usno_sun_moon_one_day_job`;
+  - **`feedSlug`:** the same value.
 - **`locations`**: the values that fill the `{placeholders}` in the URL. Each location is identified by its coordinates, e.g. `46.86,-97.21`.
 - **`{date}`**: filled at run time.
 
@@ -77,9 +82,9 @@ When the code loads, `FetchRunComponent.build_defs()` loops over the projection.
 
 | Piece | Function | USNO example |
 |---|---|---|
-| **AssetSpec** (what the asset is) | `asset_spec(feed)` | key `landing/usno/rstt_oneday`, group `fetch_runs`, kind `api` |
+| **AssetSpec** (what the asset is) | `asset_spec(feed)` | key `usno.sun-moon-one-day` (the dataset name), group `fetch_runs`, kind `api` |
 | **Asset + check** | `fetch_run_asset(feed, spec)` | `@dg.multi_asset(specs=[spec], check_specs=[all_locations_landed])` |
-| **Job** | `dg.define_asset_job` | `fetch_run_usno_rstt_oneday_job` (tag `feed_number`: one run per feed at a time) |
+| **Job** | `dg.define_asset_job` | `usno_sun_moon_one_day_job` (tag `feed_number`: one run per feed at a time) |
 | **Schedule** | `dg.ScheduleDefinition` | `0 0 * * *` UTC, RUNNING |
 | **Resources** (once, for all feeds) | `api_clients()` in `resources.py` | `conex_api_client`, `farmgrid_api_client`: Dagster passes each one to the asset parameter with the same name |
 

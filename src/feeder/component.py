@@ -14,21 +14,21 @@ CHECK_NAME = "all_locations_landed"
 
 
 def name(feed: Feed) -> str:
-    """fetch_run_<slug>, e.g. fetch_run_usno_rstt_oneday."""
-    return "fetch_run_" + feed.feed_slug.replace("/", "_").replace("-", "_")
+    """The dataset name as a Dagster job/schedule/op name (only letters, digits and _ are allowed there):
+    open-meteo.current-weather-conditions → open_meteo_current_weather_conditions."""
+    return feed.dataset_name.replace(".", "_").replace("-", "_")
 
 
 def asset_spec(feed: Feed) -> dg.AssetSpec:
-    """What the asset is: landing/<provider>/<dataset>, e.g. landing/usno/rstt_oneday."""
-    provider = feed.provider.slug.replace("-", "_")
-    dataset = feed.feed_slug.split("/")[-1].replace("-", "_")
+    """What the asset is. Its key is the dataset name, e.g. open-meteo.current-weather-conditions."""
     return dg.AssetSpec(
-        key=["landing", provider, dataset],
+        key=feed.dataset_name,
         description=feed.feed_name,
         group_name="fetch_runs",
         kinds={"api"},
-        tags={"provider": provider},
+        tags={"provider": feed.provider.slug},
         metadata={
+            "dataset": feed.dataset_name,
             "feed_number": feed.feed_number,
             "schedule": feed.fetch_config.schedule_expr,
             "timezone": feed.fetch_config.timezone,

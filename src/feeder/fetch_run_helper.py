@@ -41,15 +41,25 @@ class FetchConfig(_Model):
     timeout_seconds: int = 600
 
 
+class Dataset(_Model):
+    slug: str                             # e.g. "current-weather-conditions"
+
+
 class Feed(_Model):
     feed_number: int
     feed_slug: str
     feed_name: str = ""
     provider: Provider
+    dataset: Dataset
     request_params: dict
     auth_profile: AuthProfile | None = None
     fetch_config: FetchConfig
     locations: list[dict]                 # values for the URL placeholders, one entry per location
+
+    @property
+    def dataset_name(self) -> str:
+        """<provider slug>.<dataset slug>, e.g. "open-meteo.current-weather-conditions": the name used everywhere."""
+        return f"{self.provider.slug}.{self.dataset.slug}"
 
 
 def load_projection(path: str | None = None) -> list[Feed]:

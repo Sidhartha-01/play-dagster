@@ -50,8 +50,8 @@ Add it to `projection.json`, then click **Reload** in the UI.
 
 | Feed | Asset | Schedule |
 |---|---|---|
-| USNO | `landing/usno/rstt_oneday` | daily 00:00 UTC |
-| Open-Meteo | `landing/open_meteo/current` | hourly |
-| MeteoBlue | `landing/meteoblue/basic_1h` | daily 00:00 UTC, **off** by default (paid quota) |
+| USNO | `usno.sun-moon-one-day` | daily 00:00 UTC |
+| Open-Meteo | `open-meteo.current-weather-conditions` | hourly |
+| MeteoBlue | `meteoblue.hourly-weather-forecast` | daily 00:00 UTC, **off** by default (paid quota) |
 
 Every asset has an `all_locations_landed` check. It warns when only some locations landed.

@@ -6,7 +6,7 @@
   "feeds": [
     {
       "feedNumber": 4113769851,
-      "feedSlug": "usno/rstt-oneday",
+      "feedSlug": "usno.sun-moon-one-day",
       "feedName": "US Naval Observatory: Sun and Moon one-day data",
       "fetchMethod": "api_pull",
       "status": "active",
@@ -15,6 +15,7 @@
         "name": "US Naval Observatory"
       },
       "dataset": {
+        "slug": "sun-moon-one-day",
         "datasetNumber": 9510297612,
         "deliveryMethods": [
           "api_pull"
@@ -75,7 +76,7 @@
     },
     {
       "feedNumber": 6024366629,
-      "feedSlug": "open-meteo/current",
+      "feedSlug": "open-meteo.current-weather-conditions",
       "feedName": "Open-Meteo: Forecast API current conditions",
       "fetchMethod": "api_pull",
       "status": "active",
@@ -84,6 +85,7 @@
         "name": "Open-Meteo"
       },
       "dataset": {
+        "slug": "current-weather-conditions",
         "datasetNumber": 9590563347,
         "deliveryMethods": [
           "api_pull"
@@ -137,7 +139,7 @@
     },
     {
       "feedNumber": 1187210808,
-      "feedSlug": "meteoblue/basic-1h",
+      "feedSlug": "meteoblue.hourly-weather-forecast",
       "feedName": "meteoblue: Packages API basic-1h hourly forecast",
       "fetchMethod": "api_pull",
       "status": "active",
@@ -146,6 +148,7 @@
         "name": "meteoblue"
       },
       "dataset": {
+        "slug": "hourly-weather-forecast",
         "datasetNumber": 1479844175,
         "deliveryMethods": [
           "api_pull"

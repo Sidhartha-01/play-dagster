@@ -22,7 +22,7 @@ def run_fetch(feed: Feed, run_id: str, trigger: str, conex_api_client, farmgrid_
     """Runs one fetch run for a feed, now. Returns what happened, per location."""
     start, end, date = run_window(feed, datetime.now(UTC))
     fetch_run_number = conex_api_client.open_fetch_run(feed, run_id, trigger, start, end)
-    logger.info(f"opened fetch run {fetch_run_number} for {feed.feed_slug} ({trigger}, {date})")
+    logger.info(f"opened fetch run {fetch_run_number} for {feed.dataset_name} ({trigger}, {date})")
 
     results, failures = [], []
     try:
