@@ -78,11 +78,11 @@ class _ApiClient(dg.ConfigurableResource):
 class ConexApiClient(_ApiClient):
     """conex-api-server: opens and closes fetch runs."""
 
-    def open_fetch_run(self, feed, run_id: str, trigger: str, start: int, end: int) -> int:
+    def open_fetch_run(self, feed, run_id: str, trigger: str, start: int, end: int, records_expected: int) -> int:
         content = self.send_configured_request("openFetchRun", {
             "feedNumber": feed.feed_number, "trigger": trigger,
             "watermarkStartAt": start, "watermarkEndAt": end,
-            "recordsExpected": len(feed.locations), "correlationId": run_id, "attempt": 1,
+            "recordsExpected": records_expected, "correlationId": run_id, "attempt": 1,
         })
         return content["fetchRun"]["fetchRunNumber"]
 

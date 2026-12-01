@@ -1,6 +1,6 @@
 # Code walkthrough
 
-There are 5 Python files, 1 JSON file and 1 config yaml. This walkthrough follows one example:
+There are 5 Python files, 2 JSON files (`projection.json`, `locations.json`) and 1 config yaml. This walkthrough follows one example:
 
 > **Example:** you click **Materialize** on `usno.sun-moon-one-day` on 2026-12-01 (`SERVERS_MODE=stub`).
 
@@ -60,12 +60,7 @@ All feeds, for all providers. The USNO entry, shortened:
   "dataset": { "slug": "sun-moon-one-day" },
   "requestParams": { "base_url_template": "https://aa.usno.navy.mil/api/rstt/oneday?date={date}&coords={latitude},{longitude}&tz={standardTimezoneOffset}&dst={observesDaylightSaving}" },
   "authProfile": { "authType": "none" },
-  "fetchConfig": { "scheduleExpr": "0 0 * * *", "timezone": "UTC", "watermark": { "strategy": "date_window", "date_window_days": 1 }, "timeoutSeconds": 600 },
-  "locations": [
-    { "latitude": 46.86, "longitude": -97.21, "standardTimezoneOffset": -6, "observesDaylightSaving": true },
-    { "latitude": 46.88, "longitude": -97.25, … },
-    { "latitude": 46.84, "longitude": -97.18, … }
-  ]
+  "fetchConfig": { "scheduleExpr": "0 0 * * *", "timezone": "UTC", "watermark": { "strategy": "date_window", "date_window_days": 1 }, "timeoutSeconds": 600 }
 }
 ```
 
@@ -73,8 +68,26 @@ All feeds, for all providers. The USNO entry, shortened:
   - **asset key:** exactly the dataset name;
   - **job / schedule names:** the same name with `.` and `-` turned into `_` (Dagster only allows letters, digits and `_` there), e.g. `usno_sun_moon_one_day_job`;
   - **`feedSlug`:** the same value.
-- **`locations`**: the values that fill the `{placeholders}` in the URL. Each location is identified by its coordinates, e.g. `46.86,-97.21`.
-- **`{date}`**: filled at run time.
+- **`{date}`**: filled at run time. All other `{placeholders}` come from `locations.json`.
+
+### `locations.json`: where to fetch for (kept out of the projection)
+
+The projection is versioned. If the locations lived inside it, every new or moved field would need a new projection version. So they're kept in a separate file that **every feed shares**:
+
+```json
+{
+  "locations": [
+    { "latitude": 46.86, "longitude": -97.21, "centerLatitude": 46.86, "centerLongitude": -97.21,
+      "elevationMeters": 285, "standardTimezoneOffset": -6, "observesDaylightSaving": true },
+    …
+  ]
+}
+```
+
+- **What each location holds:** every value that any feed's URL template needs. Each feed uses only its own placeholders: USNO takes `latitude`, `longitude`, `standardTimezoneOffset` and `observesDaylightSaving`; MeteoBlue takes `centerLatitude`, `centerLongitude` and `elevationMeters`.
+- **How a location is identified:** by its coordinates, e.g. `46.86,-97.21`.
+- **When it's read:** at the start of **every fetch run** (`load_locations()`), so an edit applies on the next run, with no reload.
+- **Ideally:** farmgrid will serve these from its fields. The values here are made up, as a stand-in until then.
 
 ## 3. `component.py`: each feed becomes Dagster objects
 
@@ -113,7 +126,9 @@ yield dg.AssetCheckResult(check_name="all_locations_landed", passed=result["stat
 
 ### `run_fetch(feed, run_id, trigger, conex_api_client, farmgrid_api_client)`: the steps
 
-**1. Open the fetch run** with `conex_api_client.open_fetch_run` (endpoint `openFetchRun`):
+**0. Read the locations** from `locations.json` (`load_locations()`).
+
+**1. Open the fetch run** with `conex_api_client.open_fetch_run` (endpoint `openFetchRun`), with `recordsExpected` = the number of locations:
 ```
 [stub] POST /api/0.0.1/feeder/fetch-runs {"feedNumber": 4113769851, "trigger": "manual", "recordsExpected": 3, ...}
 → fetchRunNumber 3845157810
@@ -163,7 +178,8 @@ yield dg.AssetCheckResult(check_name="all_locations_landed", passed=result["stat
 
 | I want to… | Edit |
 |---|---|
-| add a feed, or change a URL, schedule or location | `projection.json`, then click **Reload** |
+| add a feed, or change a URL or schedule | `projection.json`, then click **Reload** |
+| add, remove or move a location | `locations.json`: applies on the next run, no reload |
 | turn a schedule off by default | `stopped_schedules` in `definitions.py` |
 | switch to the real servers | `.env`: `SERVERS_MODE=real` |
 | change a server URL | `.env`: `CONEX_API_SERVER_URL` / `FARMGRID_API_SERVER_URL` |

@@ -23,7 +23,8 @@ These endpoints are configured in `configs/<ENVIRONMENT>/serviceConfigs/service.
 ```
 src/feeder/
   definitions.py        start here: loads .env, creates FetchRunComponent
-  projection.json       the fetch run projection (v1): every feed, for every provider
+  projection.json       the fetch run projection (v1): every feed, for every provider (feed config only)
+  locations.json        where to fetch for, shared by all feeds (kept out of the versioned projection)
   fetch_run.py          one fetch run, in plain Python: run_fetch() (open → fetch + land per location → close)
   fetch_run_helper.py   its helpers: projection models + load_projection, run_window, build_url, call_provider
   component.py          FetchRunComponent: each feed → AssetSpec + asset + check + job + schedule, and the two API-client resources
@@ -45,6 +46,10 @@ dg dev --port 3070                          # UI + scheduler (port 3000 is farmg
 ## Add a feed
 
 Add it to `projection.json`, then click **Reload** in the UI.
+
+## Add or change a location
+
+Edit `locations.json`. Every run reads it fresh, so the change applies on the next run.
 
 ## What each feed gets
 

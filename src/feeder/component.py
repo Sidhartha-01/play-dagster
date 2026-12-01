@@ -32,7 +32,6 @@ def asset_spec(feed: Feed) -> dg.AssetSpec:
             "feed_number": feed.feed_number,
             "schedule": feed.fetch_config.schedule_expr,
             "timezone": feed.fetch_config.timezone,
-            "locations": len(feed.locations),
         },
     )
 

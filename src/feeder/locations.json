@@ -1,0 +1,32 @@
+{
+  "source": "stand-in (made-up values) until farmgrid serves its fields' locations; read at the start of every fetch run",
+  "locations": [
+    {
+      "latitude": 46.86,
+      "longitude": -97.21,
+      "centerLatitude": 46.86,
+      "centerLongitude": -97.21,
+      "elevationMeters": 285,
+      "standardTimezoneOffset": -6,
+      "observesDaylightSaving": true
+    },
+    {
+      "latitude": 46.88,
+      "longitude": -97.25,
+      "centerLatitude": 46.88,
+      "centerLongitude": -97.25,
+      "elevationMeters": 287,
+      "standardTimezoneOffset": -6,
+      "observesDaylightSaving": true
+    },
+    {
+      "latitude": 46.84,
+      "longitude": -97.18,
+      "centerLatitude": 46.84,
+      "centerLongitude": -97.18,
+      "elevationMeters": 284,
+      "standardTimezoneOffset": -6,
+      "observesDaylightSaving": true
+    }
+  ]
+}

@@ -52,27 +52,7 @@
       },
       "landingTarget": {
         "table": "landing_zone.feed_payloads"
-      },
-      "locations": [
-        {
-          "latitude": 46.86,
-          "longitude": -97.21,
-          "standardTimezoneOffset": -6,
-          "observesDaylightSaving": true
-        },
-        {
-          "latitude": 46.88,
-          "longitude": -97.25,
-          "standardTimezoneOffset": -6,
-          "observesDaylightSaving": true
-        },
-        {
-          "latitude": 46.84,
-          "longitude": -97.18,
-          "standardTimezoneOffset": -6,
-          "observesDaylightSaving": true
-        }
-      ]
+      }
     },
     {
       "feedNumber": 6024366629,
@@ -121,21 +101,7 @@
       },
       "landingTarget": {
         "table": "landing_zone.feed_payloads"
-      },
-      "locations": [
-        {
-          "latitude": 46.86,
-          "longitude": -97.21
-        },
-        {
-          "latitude": 46.88,
-          "longitude": -97.25
-        },
-        {
-          "latitude": 46.84,
-          "longitude": -97.18
-        }
-      ]
+      }
     },
     {
       "feedNumber": 1187210808,
@@ -198,24 +164,7 @@
       },
       "landingTarget": {
         "table": "landing_zone.feed_payloads"
-      },
-      "locations": [
-        {
-          "centerLatitude": 46.86,
-          "centerLongitude": -97.21,
-          "elevationMeters": 285
-        },
-        {
-          "centerLatitude": 46.88,
-          "centerLongitude": -97.25,
-          "elevationMeters": 287
-        },
-        {
-          "centerLatitude": 46.84,
-          "centerLongitude": -97.18,
-          "elevationMeters": 284
-        }
-      ]
+      }
     }
   ]
 }

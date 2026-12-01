@@ -167,8 +167,8 @@ dg dev --port 3070          # UI + daemon (port 3000 is farmgrid's) → http://l
 
 ## 7. Experiments to try
 
-1. **Add a location:** add one to a feed in `projection.json`, run `dg check defs`, then `dg launch` that job. There's one more file in `stub_landing/`.
-2. **Partial run:** break one location's URL (e.g. remove `standardTimezoneOffset` from a USNO location) and launch it. The run stays green, the check shows ⚠️ WARN, and the locations table shows the error.
+1. **Add a location:** add one to `locations.json`, then `dg launch` any job (no reload needed). There's one more file in `stub_landing/`.
+2. **Partial run:** remove `standardTimezoneOffset` from one location in `locations.json` and launch the USNO job. The run stays green, the check shows ⚠️ WARN, and the locations table shows the error.
 3. **Failed run:** launch MeteoBlue with `METEOBLUE_API_KEY` empty. Nothing lands, so the run is red.
 4. **Retries against a real server:** set `SERVERS_MODE=real` in `.env` (shell overrides don't work, because `dg` loads `.env` itself) and launch any job. You'll see 3 `ConexApiClient request completed … status=None` attempts, then `Connection refused`. Set it back to `stub` afterwards.
 5. **One run per feed:** with `dg dev` up, click **Materialize** on the same asset twice quickly in the UI. The second run waits as *Queued*, because of the `feed_number` concurrency limit in `dagster.yaml`. (`dg launch` runs in your terminal and skips the queue.)

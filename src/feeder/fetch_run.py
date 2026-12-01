@@ -13,20 +13,22 @@ import json
 import logging
 from datetime import UTC, datetime
 
-from feeder.fetch_run_helper import Feed, build_url, call_provider, location_key, run_window
+from feeder.fetch_run_helper import Feed, build_url, call_provider, load_locations, location_key, run_window
 
 log = logging.getLogger(__name__)
 
 
 def run_fetch(feed: Feed, run_id: str, trigger: str, conex_api_client, farmgrid_api_client, logger=log) -> dict:
     """Runs one fetch run for a feed, now. Returns what happened, per location."""
+    locations = load_locations()
     start, end, date = run_window(feed, datetime.now(UTC))
-    fetch_run_number = conex_api_client.open_fetch_run(feed, run_id, trigger, start, end)
-    logger.info(f"opened fetch run {fetch_run_number} for {feed.dataset_name} ({trigger}, {date})")
+    fetch_run_number = conex_api_client.open_fetch_run(feed, run_id, trigger, start, end, len(locations))
+    logger.info(f"opened fetch run {fetch_run_number} for {feed.dataset_name} "
+                f"({trigger}, {date}, {len(locations)} locations)")
 
     results, failures = [], []
     try:
-        for location in feed.locations:
+        for location in locations:
             key = f"{location_key(location)}:{date}"
             try:
                 url, safe_url = build_url(feed, location, date)

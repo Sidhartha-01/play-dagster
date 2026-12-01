@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 PROJECTION_FILE = Path(__file__).parent / "projection.json"
+LOCATIONS_FILE = Path(__file__).parent / "locations.json"
 
 
 # ───────────────────────── 1. The projection ─────────────────────────
@@ -54,7 +55,6 @@ class Feed(_Model):
     request_params: dict
     auth_profile: AuthProfile | None = None
     fetch_config: FetchConfig
-    locations: list[dict]                 # values for the URL placeholders, one entry per location
 
     @property
     def dataset_name(self) -> str:
@@ -68,6 +68,19 @@ def load_projection(path: str | None = None) -> list[Feed]:
     if data.get("projectionVersion") != 1:
         raise ValueError(f"unsupported projection version {data.get('projectionVersion')}")
     return [Feed.model_validate(feed) for feed in data["feeds"]]
+
+
+# ───────────────────────── 1b. The locations (kept out of the projection) ─────────────────────────
+
+def load_locations(path: str | None = None) -> list[dict]:
+    """Reads locations.json: where to fetch for, shared by every feed.
+
+    Kept out of the projection so a location change doesn't need a new projection version.
+    Each location has every value any feed's URL template needs; a feed uses only its own placeholders.
+    Read at the start of every fetch run, so an edit applies on the next run (no reload).
+    Stand-in until farmgrid serves its fields' locations.
+    """
+    return json.loads(Path(path or LOCATIONS_FILE).read_text())["locations"]
 
 
 def location_key(location: dict) -> str:
