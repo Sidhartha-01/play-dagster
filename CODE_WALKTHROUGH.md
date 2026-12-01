@@ -1,6 +1,6 @@
 # Code walkthrough
 
-There are 4 Python files, 1 JSON file and 1 config yaml. This walkthrough follows one example:
+There are 5 Python files, 1 JSON file and 1 config yaml. This walkthrough follows one example:
 
 > **Example:** you click **Materialize** on `landing/usno/rstt_oneday` on 2026-12-01 (`SERVERS_MODE=stub`).
 
@@ -94,7 +94,9 @@ yield dg.MaterializeResult(metadata=...)                                 # fetch
 yield dg.AssetCheckResult(check_name="all_locations_landed", passed=result["state"] == "success", severity=WARN)
 ```
 
-## 4. `fetch_run.py`: one fetch run, top to bottom
+## 4. `fetch_run.py` + `fetch_run_helper.py`: one fetch run, top to bottom
+
+`fetch_run.py` has only `run_fetch()`, the steps below. Everything it calls (`run_window`, `build_url`, `call_provider`, `location_key`, and the projection models with `load_projection`) is in `fetch_run_helper.py`.
 
 ### `run_window(feed, now)`: what "now" means
 

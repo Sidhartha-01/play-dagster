@@ -24,7 +24,8 @@ These endpoints are configured in `configs/<ENVIRONMENT>/serviceConfigs/service.
 src/feeder/
   definitions.py        start here: loads .env, creates FetchRunComponent
   projection.json       the fetch run projection (v1): every feed, for every provider
-  fetch_run.py          one fetch run, in plain Python
+  fetch_run.py          one fetch run, in plain Python: run_fetch() (open → fetch + land per location → close)
+  fetch_run_helper.py   its helpers: projection models + load_projection, run_window, build_url, call_provider
   component.py          FetchRunComponent: each feed → AssetSpec + asset + check + job + schedule, and the two API-client resources
   resources.py          ConexApiClient + FarmgridApiClient (Dagster resources for our two servers), built from service.yml
   configs/development/serviceConfigs/service.yml   server base URLs, endpoints, retry settings

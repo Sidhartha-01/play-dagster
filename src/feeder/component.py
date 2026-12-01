@@ -6,7 +6,8 @@ Adding a feed = adding it to projection.json (then reload). No code or yaml chan
 
 import dagster as dg
 
-from feeder.fetch_run import Feed, load_projection, run_fetch
+from feeder.fetch_run import run_fetch
+from feeder.fetch_run_helper import Feed, load_projection
 from feeder.resources import ConexApiClient, FarmgridApiClient, api_clients
 
 CHECK_NAME = "all_locations_landed"
