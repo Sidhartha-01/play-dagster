@@ -9,14 +9,31 @@
 conexApiServer:
   baseUrl: "${CONEX_API_SERVER_URL}"
   mode: "${SERVERS_MODE}"
-  defaults: { timeoutMs: 30000, maxAttempts: 3, backoffMs: 1000, retryable: true }
+  defaults:
+    { timeoutMs: 30000, maxAttempts: 3, backoffMs: 1000, retryable: true }
   endpointsConfig:
-    openFetchRun:  { path: "/api/{version}/feeder/fetch-runs",                       method: "POST", version: "0.0.1" }
-    closeFetchRun: { path: "/api/{version}/feeder/fetch-runs/:fetchRunNumber/close", method: "POST", version: "0.0.1" }
+    openFetchRun:
+      {
+        path: "/api/{version}/feeder/fetch-runs",
+        method: "POST",
+        version: "0.0.1",
+      }
+    closeFetchRun:
+      {
+        path: "/api/{version}/feeder/fetch-runs/:fetchRunNumber/close",
+        method: "POST",
+        version: "0.0.1",
+      }
 
 farmgridApiServer:
   baseUrl: "${FARMGRID_API_SERVER_URL}"
   mode: "${SERVERS_MODE}"
-  defaults: { timeoutMs: 30000, maxAttempts: 3, backoffMs: 1000, retryable: true }
+  defaults:
+    { timeoutMs: 30000, maxAttempts: 3, backoffMs: 1000, retryable: true }
   endpointsConfig:
-    landFeedPayload: { path: "/api/{version}/landing-zone/feed-payloads", method: "POST", version: "0.0.1" }
+    landFeedPayload:
+      {
+        path: "/api/{version}/landing-zone/feed-payloads",
+        method: "POST",
+        version: "0.0.1",
+      }
