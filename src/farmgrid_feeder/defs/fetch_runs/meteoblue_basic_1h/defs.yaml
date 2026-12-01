@@ -1,8 +1,0 @@
-# MeteoBlue basic-1h forecast (query_window: daily partitions, today only)
-# STOPPED: each run calls MeteoBlue once per field (paid quota); start it on purpose
-type: farmgrid_feeder.components.fetch_run_component.FetchRunComponent
-
-attributes:
-  feed_number: 1187210808
-  partition_start: "2026-11-30"
-  schedule_status: STOPPED

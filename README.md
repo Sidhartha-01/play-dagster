@@ -1,68 +1,53 @@
 # play-dagster: fetch runs on Dagster
 
-Replaces `farmgrid-api-server/scripts/feeder/runFeeds.ts`. For each feed in the **fetch run projection**, a fetch run:
+Replaces `farmgrid-api-server/scripts/feeder/runFeeds.ts`. For every feed in the **fetch run projection**, Dagster:
 1. opens a conex fetch run;
-2. calls the provider once per field;
-3. POSTs each response to farmgrid, which writes the conex fetch record and `landing_zone.feed_payloads`;
+2. calls the provider once per location;
+3. lands each response through farmgrid;
 4. closes the fetch run.
 
-No database access. The only server calls are POSTs:
+It never touches a database. The only server calls are POSTs:
 
 | Server | Endpoint | Purpose |
 |---|---|---|
-| conex-api-server | `POST /api/0.0.1/feeder/fetch-runs` | open a fetch run |
-| conex-api-server | `POST /api/0.0.1/feeder/fetch-runs/:fetchRunNumber/close` | close it (conex computes totals and state) |
-| farmgrid-api-server | `POST /api/0.0.1/landing-zone/feed-payloads` | land one payload |
+| conex | `POST /api/0.0.1/feeder/fetch-runs` | open a fetch run |
+| conex | `POST /api/0.0.1/feeder/fetch-runs/:fetchRunNumber/close` | close it |
+| farmgrid | `POST /api/0.0.1/landing-zone/feed-payloads` | land one payload |
 
-## Fetch run projection
-
-[`projections/fetch_run_projection.v1.json`](src/farmgrid_feeder/projections/fetch_run_projection.v1.json) is a versioned JSON file with everything every feed needs, for all providers:
-- provider and dataset
-- request template
-- auth profile
-- fetch config (cron, timezone, watermark)
-- landing target
-- the fields to fetch
-
-Today it's a hand-written stub. Later conex publishes it in the same versioned shape.
+`SERVERS_MODE=stub` in `.env` logs these POSTs instead of sending them, and saves each payload to `.dagster_home/stub_landing/`. Use it until the endpoints exist.
 
 ## Layout
 
 ```
-src/farmgrid_feeder/
-  definitions.py          loads .env, then everything in defs/
-  config.py               reads configs/<ENVIRONMENT>.yml
-  configs/development.yml server URLs + POST paths, retries
-  models.py               all data shapes (projection, fetch run, results)
-  errors.py
-  projections/            the projection stub + its loader (version check)
-  gateways/               conex (open/close fetch run), farmgrid (land payload), providers, http client
-  services/               fetch_run_service (the whole run), config_check, request_builder, watermark
-  resources.py            FetchRunResource: builds the service from config
-  components/             FetchRunComponent (one per feed) + the asset it builds
-  defs/                   resources.py + fetch_runs/<feed>/defs.yaml (one component instance per feed)
+src/feeder/
+  definitions.py        start here: loads .env, then defs/
+  projection.json       the fetch run projection (v1): every feed, for every provider
+  fetch_run.py          one fetch run, in plain Python
+  component.py          FetchRunComponent: each feed → AssetSpec + asset + check + job + schedule
+  defs/fetch_runs/defs.yaml   the one component instance
 ```
 
 ## Setup and run
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
-cp .env.example .env                       # server URLs, METEOBLUE_API_KEY, DAGSTER_HOME
+cp .env.example .env                        # SERVERS_MODE, server URLs, METEOBLUE_API_KEY, DAGSTER_HOME
 mkdir -p .dagster_home && cp dagster.yaml .dagster_home/
-export PATH=$PWD/.venv/bin:$PATH
-dg check defs && dg list defs
-dg dev                                     # UI + daemon (the daemon runs the schedules)
+export PATH=$PWD/.venv/bin:$PATH DAGSTER_HOME=$PWD/.dagster_home
+dg check defs
+dg dev --port 3070                          # UI + scheduler (port 3000 is farmgrid's)
 ```
 
 ## Add a feed
 
-1. Add the feed to the projection.
-2. Add `defs/fetch_runs/<name>/defs.yaml` with its `feed_number`.
-3. Reload.
+Add it to `projection.json`, then click **Reload** in the UI.
 
-## Behaviour
+## What each feed gets
 
-- **Partitions:** daily for USNO and MeteoBlue, hourly for Open-Meteo. Schedules fetch the **current** day or hour.
-- **Backfills:** USNO can be backfilled. MeteoBlue and Open-Meteo only accept the current partition.
-- **MeteoBlue:** its schedule is `STOPPED`, because every run uses the paid quota.
-- **Retries:** provider calls are never retried. Calls to our servers are retried 3 times, 1 s apart, on 5xx and connection errors.
+| Feed | Asset | Schedule |
+|---|---|---|
+| USNO | `landing/usno/rstt_oneday` | daily 00:00 UTC |
+| Open-Meteo | `landing/open_meteo/current` | hourly |
+| MeteoBlue | `landing/meteoblue/basic_1h` | daily 00:00 UTC, **off** by default (paid quota) |
+
+Every asset has an `all_locations_landed` check. It warns when only some locations landed.

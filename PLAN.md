@@ -1,5 +1,11 @@
 # Fetch Runs on Dagster: Detailed Implementation Plan (v3)
 
+> **v5 (2026-12-01). The current code; overrides everything below:**
+> - **Package and files:** the package is `feeder` with 3 files (`fetch_run.py`, `component.py`, `definitions.py`), plus `projection.json` and one `defs/fetch_runs/defs.yaml`. See README.md and CODE_WALKTHROUGH.md.
+> - **Locations:** the projection's per-feed `fields` are now `locations`, with no field ids. Records are keyed by coordinates (`sourceRecordKey` = `"46.86,-97.21:2026-12-01"`), and no `fieldId` is sent to farmgrid.
+> - **One component, no partitions:** a single `FetchRunComponent` builds an AssetSpec, asset, `all_locations_landed` check, job and schedule per feed. Every run fetches "now". There are no resources, design-pattern layers or tests.
+> - **Stub mode:** `SERVERS_MODE=stub` logs the POSTs and saves payloads to `.dagster_home/stub_landing/` until the endpoints exist.
+>
 > **v4 changes (2026-11-30). These override the sections below where they conflict:**
 > - **Fetch run projection:** feed info comes from a versioned JSON *fetch run projection* (`src/farmgrid_feeder/projections/fetch_run_projection.v1.json`, a stub today; published by conex later). It holds every feed's config, auth, fetch config, dataset **and fields**. `GET /feeder/feeds/effective-configs`, the spec loader, the snapshot and `fieldIdentities.json` are dropped.
 > - **POST only:** the server endpoints are `POST /feeder/fetch-runs` (open), `POST /feeder/fetch-runs/:n/close` (conex) and `POST /landing-zone/feed-payloads` (farmgrid). `GET /feeder/fetch-runs` is dropped.

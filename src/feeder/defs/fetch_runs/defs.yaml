@@ -1,0 +1,6 @@
+# Builds every feed in projection.json (asset + check + job + schedule)
+type: feeder.component.FetchRunComponent
+
+attributes:
+  # Schedules that start OFF. MeteoBlue: every run uses the paid quota, turn it on by hand.
+  stopped_schedules: [1187210808]

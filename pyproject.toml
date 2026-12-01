@@ -1,5 +1,5 @@
 [project]
-name = "farmgrid_feeder"
+name = "feeder"
 version = "0.1.0"
 description = "Fetch runs on Dagster: pulls api_pull feeds configured in conex and lands raw payloads through farmgrid-api-server"
 readme = "README.md"
@@ -26,11 +26,11 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-farmgrid_feeder = ["configs/*.yml", "projections/*.json", "defs/**/*.yaml"]
+feeder = ["projection.json", "defs/**/*.yaml"]
 
 [tool.dg]
 directory_type = "project"
 
 [tool.dg.project]
-root_module = "farmgrid_feeder"
-registry_modules = ["farmgrid_feeder.components.*"]
+root_module = "feeder"
+registry_modules = ["feeder.*"]
