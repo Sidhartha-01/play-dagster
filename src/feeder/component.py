@@ -7,6 +7,7 @@ Adding a feed = adding it to projection.json (then reload). No code or yaml chan
 import dagster as dg
 
 from feeder.fetch_run import Feed, load_projection, run_fetch
+from feeder.resources import ConexApiClient, FarmgridApiClient, api_clients
 
 CHECK_NAME = "all_locations_landed"
 
@@ -52,9 +53,10 @@ def fetch_run_asset(feed: Feed, spec: dg.AssetSpec) -> dg.AssetsDefinition:
     check = dg.AssetCheckSpec(CHECK_NAME, asset=spec.key, description="every location landed in this fetch run")
 
     @dg.multi_asset(specs=[spec], check_specs=[check], name=name(feed))
-    def _fetch(context: dg.AssetExecutionContext):
+    def _fetch(context: dg.AssetExecutionContext, conex_api_client: ConexApiClient,
+               farmgrid_api_client: FarmgridApiClient):
         trigger = "schedule" if context.run.tags.get("dagster/schedule_name") else "manual"
-        result = run_fetch(feed, context.run.run_id, trigger, context.log)
+        result = run_fetch(feed, context.run.run_id, trigger, conex_api_client, farmgrid_api_client, context.log)
 
         if result["state"] == "failed":
             raise dg.Failure(f"fetch run {result['fetch_run_number']}: no location landed",
@@ -67,7 +69,8 @@ def fetch_run_asset(feed: Feed, spec: dg.AssetSpec) -> dg.AssetsDefinition:
 
 
 class FetchRunComponent(dg.Component, dg.Model, dg.Resolvable):
-    """Builds one asset + check + job + schedule for every feed in the fetch run projection."""
+    """Builds one asset + check + job + schedule for every feed in the fetch run projection,
+    plus the two API-client resources those assets use."""
 
     projection_path: str | None = None      # default: the bundled projection.json
     stopped_schedules: list[int] = []       # feed numbers whose schedule starts OFF
@@ -90,4 +93,5 @@ class FetchRunComponent(dg.Component, dg.Model, dg.Resolvable):
             assets.append(asset)
             jobs.append(job)
             schedules.append(schedule)
-        return dg.Definitions(assets=assets, jobs=jobs, schedules=schedules)
+        # + the two API clients the assets ask for (conex_api_client, farmgrid_api_client)
+        return dg.Definitions(assets=assets, jobs=jobs, schedules=schedules, resources=api_clients())

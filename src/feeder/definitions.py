@@ -1,4 +1,5 @@
-"""Start here: loads .env, then builds every feed in projection.json with FetchRunComponent."""
+"""Start here: loads .env, then builds every feed in projection.json with FetchRunComponent
+(assets, checks, jobs, schedules and the two API-client resources)."""
 
 from pathlib import Path
 

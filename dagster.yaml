@@ -11,8 +11,9 @@ concurrency:
 telemetry:
   enabled: false
 
-# Show fetch_run.py's own log lines (e.g. "[stub] POST ...") in the Dagster UI
+# Show fetch_run.py's and resources.py's own log lines (e.g. "[stub] POST ...", "ConexApiClient request completed ...") in the Dagster UI
 python_logs:
   managed_python_loggers:
     - feeder.fetch_run
+    - feeder.resources
   python_log_level: INFO

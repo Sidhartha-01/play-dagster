@@ -14,6 +14,8 @@ It never touches a database. The only server calls are POSTs:
 | conex | `POST /api/0.0.1/feeder/fetch-runs/:fetchRunNumber/close` | close it |
 | farmgrid | `POST /api/0.0.1/landing-zone/feed-payloads` | land one payload |
 
+These endpoints are configured in `configs/<ENVIRONMENT>/serviceConfigs/service.yml`, following the same pattern as farmgrid-api-server. Two Dagster resources send them: `ConexApiClient` and `FarmgridApiClient`.
+
 `SERVERS_MODE=stub` in `.env` logs these POSTs instead of sending them, and saves each payload to `.dagster_home/stub_landing/`. Use it until the endpoints exist.
 
 ## Layout
@@ -23,14 +25,16 @@ src/feeder/
   definitions.py        start here: loads .env, creates FetchRunComponent
   projection.json       the fetch run projection (v1): every feed, for every provider
   fetch_run.py          one fetch run, in plain Python
-  component.py          FetchRunComponent: each feed → AssetSpec + asset + check + job + schedule
+  component.py          FetchRunComponent: each feed → AssetSpec + asset + check + job + schedule, and the two API-client resources
+  resources.py          ConexApiClient + FarmgridApiClient (Dagster resources for our two servers), built from service.yml
+  configs/development/serviceConfigs/service.yml   server base URLs, endpoints, retry settings
 ```
 
 ## Setup and run
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
-cp .env.example .env                        # SERVERS_MODE, server URLs, METEOBLUE_API_KEY, DAGSTER_HOME
+cp .env.example .env                        # ENVIRONMENT, SERVERS_MODE, server URLs, METEOBLUE_API_KEY, DAGSTER_HOME
 mkdir -p .dagster_home && cp dagster.yaml .dagster_home/
 export PATH=$PWD/.venv/bin:$PATH DAGSTER_HOME=$PWD/.dagster_home
 dg check defs

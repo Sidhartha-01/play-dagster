@@ -1,6 +1,6 @@
 # Code walkthrough
 
-There are 3 Python files and 1 JSON file. This walkthrough follows one example:
+There are 4 Python files, 1 JSON file and 1 config yaml. This walkthrough follows one example:
 
 > **Example:** you click **Materialize** on `landing/usno/rstt_oneday` on 2026-12-01 (`SERVERS_MODE=stub`).
 
@@ -8,8 +8,9 @@ There are 3 Python files and 1 JSON file. This walkthrough follows one example:
 definitions.py  ──creates──►  FetchRunComponent (component.py)
                                 │ reads projection.json
                                 │ per feed: AssetSpec + asset + check + job + schedule
+                                │ + resources: api_clients() from service.yml (resources.py)
                                 ▼
-           (run starts) asset ──calls──► run_fetch() (fetch_run.py)
+           (run starts) asset ──calls──► run_fetch(..., conex_api_client, farmgrid_api_client) (fetch_run.py)
 ```
 
 ---
@@ -17,10 +18,10 @@ definitions.py  ──creates──►  FetchRunComponent (component.py)
 ## 1. `definitions.py`: the starting point
 
 ```python
-load_dotenv(.../".env")                                     # SERVERS_MODE, server URLs, METEOBLUE_API_KEY
+load_dotenv(.../".env")                     # ENVIRONMENT, SERVERS_MODE, server URLs, METEOBLUE_API_KEY
 
 fetch_runs = FetchRunComponent(
-    stopped_schedules=[1187210808],     # MeteoBlue starts OFF: every run uses the paid quota
+    stopped_schedules=[1187210808],         # MeteoBlue starts OFF: every run uses the paid quota
 )
 
 @dg.definitions
@@ -28,7 +29,24 @@ def defs():
     return fetch_runs.build_defs(context=None)
 ```
 
-It loads `.env`, creates the one component in plain Python (no yaml), and returns everything the component builds.
+It loads `.env`, creates the one component in plain Python, and returns everything the component builds. That includes the two API-client resources, which `api_clients()` in `resources.py` creates from `service.yml`.
+
+### `service.yml`: how we call our servers
+
+This is the same shape as farmgrid-api-server's `conexApiServer` section. There is one section per server:
+
+```yaml
+conexApiServer:
+  baseUrl: "${CONEX_API_SERVER_URL}"
+  mode: "${SERVERS_MODE}"                                       # stub | real
+  defaults: { timeoutMs: 30000, maxAttempts: 3, backoffMs: 1000, retryable: true }
+  endpointsConfig:
+    openFetchRun:  { path: "/api/{version}/feeder/fetch-runs",                       method: "POST", version: "0.0.1" }
+    closeFetchRun: { path: "/api/{version}/feeder/fetch-runs/:fetchRunNumber/close", method: "POST", version: "0.0.1" }
+farmgridApiServer:
+  ...
+    landFeedPayload: { path: "/api/{version}/landing-zone/feed-payloads", method: "POST", version: "0.0.1" }
+```
 
 ## 2. `projection.json`: what to fetch
 
@@ -63,12 +81,14 @@ When the code loads, `FetchRunComponent.build_defs()` loops over the projection.
 | **Asset + check** | `fetch_run_asset(feed, spec)` | `@dg.multi_asset(specs=[spec], check_specs=[all_locations_landed])` |
 | **Job** | `dg.define_asset_job` | `fetch_run_usno_rstt_oneday_job` (tag `feed_number`: one run per feed at a time) |
 | **Schedule** | `dg.ScheduleDefinition` | `0 0 * * *` UTC, RUNNING |
+| **Resources** (once, for all feeds) | `api_clients()` in `resources.py` | `conex_api_client`, `farmgrid_api_client`: Dagster passes each one to the asset parameter with the same name |
 
 When the asset runs:
 
 ```python
 trigger = "schedule" if context.run.tags.get("dagster/schedule_name") else "manual"
-result = run_fetch(feed, context.run.run_id, trigger, context.log)      # ← all the work
+result = run_fetch(feed, context.run.run_id, trigger,
+                   conex_api_client, farmgrid_api_client, context.log) # ← all the work
 if result["state"] == "failed": raise dg.Failure(...)                    # nothing landed → red
 yield dg.MaterializeResult(metadata=...)                                 # fetch run number, state, locations table
 yield dg.AssetCheckResult(check_name="all_locations_landed", passed=result["state"] == "success", severity=WARN)
@@ -84,9 +104,9 @@ yield dg.AssetCheckResult(check_name="all_locations_landed", passed=result["stat
 | MeteoBlue | `query_window` | 2026-12-01 00:00 → +7 days | 2026-12-01 |
 | Open-Meteo | `snapshot` | 13:00 → 14:00 | 2026-12-01 |
 
-### `run_fetch(feed, run_id, trigger)`: the steps
+### `run_fetch(feed, run_id, trigger, conex_api_client, farmgrid_api_client)`: the steps
 
-**1. Open the fetch run** with `open_fetch_run` (a POST to conex):
+**1. Open the fetch run** with `conex_api_client.open_fetch_run` (endpoint `openFetchRun`):
 ```
 [stub] POST /api/0.0.1/feeder/fetch-runs {"feedNumber": 4113769851, "trigger": "manual", "recordsExpected": 3, ...}
 → fetchRunNumber 3845157810
@@ -99,25 +119,30 @@ yield dg.AssetCheckResult(check_name="all_locations_landed", passed=result["stat
   ```
   For MeteoBlue, the API key is added after `safe_url` is taken. Only `safe_url` is ever stored or logged.
 - `call_provider` makes one GET, with no retry.
-- `land_payload` POSTs to farmgrid:
+- `farmgrid_api_client.land_payload` POSTs to farmgrid (endpoint `landFeedPayload`):
   ```
   [stub] POST /api/0.0.1/landing-zone/feed-payloads {"fetchRunNumber": 3845157810, "sourceRecordKey": "46.86,-97.21:2026-12-01", ...}
   → saved .dagster_home/stub_landing/3845157810/46.86_-97.21.json
   ```
 - If any of these fails, that location is added to `failures` and the loop moves on to the next location.
 
-**3. Close the fetch run** with `close_fetch_run` (a POST to conex). This always runs, inside `finally`:
+**3. Close the fetch run** with `conex_api_client.close_fetch_run` (endpoint `closeFetchRun`). This always runs, inside `finally`:
 ```
 [stub] POST /api/0.0.1/feeder/fetch-runs/3845157810/close {"unlandedFailures": []}
 → state success
 ```
 
-### `post()`: the only way we talk to our servers
+### `resources.py`: the only way we talk to our servers
 
-| `.env` | What `post()` does |
+`ConexApiClient` and `FarmgridApiClient` share `send_configured_request(endpoint_key, body, path_params)`. It is a Python port of farmgrid-api-server's `ConexApiClient.sendConfiguredRequest`:
+1. It looks up the endpoint key in `service.yml`. A missing key is a clear error; no URL is ever hardcoded.
+2. It fills in `{version}` and `:fetchRunNumber`, then joins the path onto `baseUrl`.
+3. What it does next depends on `mode`:
+
+| `mode` | What happens |
 |---|---|
-| `SERVERS_MODE=stub` | logs the body and returns a fake reply. It makes up the fetch run number, saves each payload to disk, and computes the close state the way conex will. |
-| `SERVERS_MODE=real` | sends a real POST, retrying 3 times, 1 s apart, on a 5xx or no connection. |
+| `stub` | Logs `[stub] POST <path> <body>` and returns a fake reply. It makes up the fetch run number, saves each payload to disk, and computes the close state the way conex will. |
+| `real` | Sends the request. When the endpoint is `retryable`, it retries up to `maxAttempts` times on no connection or 408/429/502/503/504, with exponential backoff plus jitter. It logs `ConexApiClient request completed: openFetchRun status=… durationMs=… attempt=1/3` for each attempt. Any other status ≥ 400 fails straight away. |
 
 ## 5. Outcomes
 
@@ -134,4 +159,6 @@ yield dg.AssetCheckResult(check_name="all_locations_landed", passed=result["stat
 | add a feed, or change a URL, schedule or location | `projection.json`, then click **Reload** |
 | turn a schedule off by default | `stopped_schedules` in `definitions.py` |
 | switch to the real servers | `.env`: `SERVERS_MODE=real` |
-| change an endpoint path | `open_fetch_run` / `land_payload` / `close_fetch_run` in `fetch_run.py` |
+| change a server URL | `.env`: `CONEX_API_SERVER_URL` / `FARMGRID_API_SERVER_URL` |
+| change an endpoint path, version, timeout or retries | `configs/<ENVIRONMENT>/serviceConfigs/service.yml` |
+| add a staging / production config | copy `configs/development/` to `configs/staging/` and set `ENVIRONMENT=staging` |
