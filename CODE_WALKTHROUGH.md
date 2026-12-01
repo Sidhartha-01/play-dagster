@@ -5,11 +5,11 @@ There are 3 Python files and 1 JSON file. This walkthrough follows one example:
 > **Example:** you click **Materialize** on `landing/usno/rstt_oneday` on 2026-12-01 (`SERVERS_MODE=stub`).
 
 ```
-definitions.py  ──loads──►  defs/fetch_runs/defs.yaml  ──is a──►  FetchRunComponent (component.py)
-                                                                    │ reads projection.json
-                                                                    │ per feed: AssetSpec + asset + check + job + schedule
-                                                                    ▼
-                                         (run starts) asset ──calls──► run_fetch() (fetch_run.py)
+definitions.py  ──creates──►  FetchRunComponent (component.py)
+                                │ reads projection.json
+                                │ per feed: AssetSpec + asset + check + job + schedule
+                                ▼
+           (run starts) asset ──calls──► run_fetch() (fetch_run.py)
 ```
 
 ---
@@ -19,22 +19,18 @@ definitions.py  ──loads──►  defs/fetch_runs/defs.yaml  ──is a─�
 ```python
 load_dotenv(.../".env")                                     # SERVERS_MODE, server URLs, METEOBLUE_API_KEY
 
+fetch_runs = FetchRunComponent(
+    stopped_schedules=[1187210808],     # MeteoBlue starts OFF: every run uses the paid quota
+)
+
 @dg.definitions
 def defs():
-    return dg.load_from_defs_folder(path_within_project=Path(__file__).parent)
+    return fetch_runs.build_defs(context=None)
 ```
 
-It loads `.env`, then lets Dagster load the `defs/` folder.
+It loads `.env`, creates the one component in plain Python (no yaml), and returns everything the component builds.
 
-## 2. `defs/fetch_runs/defs.yaml`: the one component instance
-
-```yaml
-type: feeder.component.FetchRunComponent
-attributes:
-  stopped_schedules: [1187210808]      # MeteoBlue's schedule starts OFF
-```
-
-## 3. `projection.json`: what to fetch
+## 2. `projection.json`: what to fetch
 
 All feeds, for all providers. The USNO entry, shortened:
 
@@ -57,7 +53,7 @@ All feeds, for all providers. The USNO entry, shortened:
 - **`locations`**: the values that fill the `{placeholders}` in the URL. Each location is identified by its coordinates, e.g. `46.86,-97.21`.
 - **`{date}`**: filled at run time.
 
-## 4. `component.py`: each feed becomes Dagster objects
+## 3. `component.py`: each feed becomes Dagster objects
 
 When the code loads, `FetchRunComponent.build_defs()` loops over the projection. For each feed it builds:
 
@@ -78,7 +74,7 @@ yield dg.MaterializeResult(metadata=...)                                 # fetch
 yield dg.AssetCheckResult(check_name="all_locations_landed", passed=result["state"] == "success", severity=WARN)
 ```
 
-## 5. `fetch_run.py`: one fetch run, top to bottom
+## 4. `fetch_run.py`: one fetch run, top to bottom
 
 ### `run_window(feed, now)`: what "now" means
 
@@ -123,7 +119,7 @@ yield dg.AssetCheckResult(check_name="all_locations_landed", passed=result["stat
 | `SERVERS_MODE=stub` | logs the body and returns a fake reply. It makes up the fetch run number, saves each payload to disk, and computes the close state the way conex will. |
 | `SERVERS_MODE=real` | sends a real POST, retrying 3 times, 1 s apart, on a 5xx or no connection. |
 
-## 6. Outcomes
+## 5. Outcomes
 
 | What happened | Fetch run state | Dagster run | Check |
 |---|---|---|---|
@@ -131,11 +127,11 @@ yield dg.AssetCheckResult(check_name="all_locations_landed", passed=result["stat
 | 2 landed, 1 failed (e.g. provider HTTP 500) | `partial` | ✅ green | ⚠️ WARN |
 | none landed (e.g. MeteoBlue key missing) | `failed` | ❌ red | — |
 
-## 7. Common changes
+## 6. Common changes
 
 | I want to… | Edit |
 |---|---|
 | add a feed, or change a URL, schedule or location | `projection.json`, then click **Reload** |
-| turn a schedule off by default | `stopped_schedules` in `defs/fetch_runs/defs.yaml` |
+| turn a schedule off by default | `stopped_schedules` in `definitions.py` |
 | switch to the real servers | `.env`: `SERVERS_MODE=real` |
 | change an endpoint path | `open_fetch_run` / `land_payload` / `close_fetch_run` in `fetch_run.py` |

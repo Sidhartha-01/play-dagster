@@ -20,11 +20,10 @@ It never touches a database. The only server calls are POSTs:
 
 ```
 src/feeder/
-  definitions.py        start here: loads .env, then defs/
+  definitions.py        start here: loads .env, creates FetchRunComponent
   projection.json       the fetch run projection (v1): every feed, for every provider
   fetch_run.py          one fetch run, in plain Python
   component.py          FetchRunComponent: each feed → AssetSpec + asset + check + job + schedule
-  defs/fetch_runs/defs.yaml   the one component instance
 ```
 
 ## Setup and run

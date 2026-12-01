@@ -1,13 +1,19 @@
-"""Start here: loads .env, then everything in defs/ (the FetchRunComponent instance)."""
+"""Start here: loads .env, then builds every feed in projection.json with FetchRunComponent."""
 
 from pathlib import Path
 
 import dagster as dg
 from dotenv import load_dotenv
 
+from feeder.component import FetchRunComponent
+
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+
+fetch_runs = FetchRunComponent(
+    stopped_schedules=[1187210808],     # MeteoBlue starts OFF: every run uses the paid quota
+)
 
 
 @dg.definitions
 def defs() -> dg.Definitions:
-    return dg.load_from_defs_folder(path_within_project=Path(__file__).parent)
+    return fetch_runs.build_defs(context=None)    # build_defs doesn't use the context
